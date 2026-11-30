@@ -15,6 +15,8 @@ interface CharLayoutProps {
   resetLayout: () => void;
   saveJson: () => void;
   copyLayout: () => void;
+  layoutLocked: boolean;
+  onToggleLayoutLock: () => void;
 }
 
 export default ({
@@ -24,6 +26,8 @@ export default ({
   resetLayout,
   saveJson,
   copyLayout,
+  layoutLocked,
+  onToggleLayoutLock,
 }: CharLayoutProps) => {
   const navigate = useNavigate();
 
@@ -84,6 +88,9 @@ export default ({
           <Space>
             <Button onClick={save}>Сохранить</Button>
             <Button onClick={resetLayout}>Разметка по умолчанию</Button>
+            <Button onClick={onToggleLayoutLock}>
+              {layoutLocked ? "Разблокировать разметку" : "Заблокировать разметку"}
+            </Button>
             <Button onClick={saveJson}>Скачать json</Button>
             <Dice />
             <Button onClick={hadleExit}>Домой</Button>

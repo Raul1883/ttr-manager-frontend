@@ -45,7 +45,7 @@ const getLoreTime = (absoluteWeek: number) => {
   const weekOfSeason = ((absoluteWeek - 1) % WEEKS_IN_SEASON) + 1;
 
   return {
-    groupKey: `${seasonName}`,
+    groupKey: `${seasonName}, ${year}-й год`,
     seasonName,
     year,
     weekOfSeason,

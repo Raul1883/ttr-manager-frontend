@@ -18,6 +18,7 @@ export default () => {
   const { id } = useParams();
   const { user } = useAuth();
   const [layout, setLayout] = useState<Layout>();
+  const [layoutLocked, setLayoutLocked] = useState(false);
   const [form] = useForm();
   const { message } = useApp();
 
@@ -38,10 +39,19 @@ export default () => {
     } else {
       setLayout(data?.expand.list_schema.schema.layout);
     }
+    setLayoutLocked(
+      localStorage.getItem(`character-layout-locked-${id}`) === "true",
+    );
   }, [id, data]);
 
   const layoutReset = () => {
     setLayout(data?.expand.list_schema.schema.layout);
+  };
+
+  const toggleLayoutLock = () => {
+    const next = !layoutLocked;
+    setLayoutLocked(next);
+    localStorage.setItem(`character-layout-locked-${id}`, String(next));
   };
 
   const copyLayout = async () => {
@@ -88,6 +98,8 @@ export default () => {
       resetLayout={layoutReset}
       saveJson={saveJson}
       copyLayout={copyLayout}
+      layoutLocked={layoutLocked}
+      onToggleLayoutLock={toggleLayoutLock}
     >
       <Form form={form} onFinish={onFinish} initialValues={character}>
         <SheetLayout
@@ -95,6 +107,7 @@ export default () => {
           schema={sections}
           systemId={id}
           setLayout={setLayout}
+          locked={layoutLocked}
         />
       </Form>
     </CharLayout>

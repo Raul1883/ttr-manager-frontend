@@ -19,11 +19,13 @@ export default function CharacterGrid({
   systemId,
   layout,
   setLayout,
+  locked,
 }: {
   schema: Section[];
   systemId: string;
   layout: Layout;
   setLayout: any;
+  locked: boolean;
 }) {
   const { width, containerRef } = useContainerWidth();
 
@@ -31,7 +33,7 @@ export default function CharacterGrid({
     setLayout(newLayout);
     localStorage.setItem(
       `character-layout-${systemId}`,
-      JSON.stringify(layout),
+      JSON.stringify(newLayout),
     );
   };
 
@@ -41,7 +43,8 @@ export default function CharacterGrid({
         width={width}
         layout={layout}
         gridConfig={{ cols: colsCount, rowHeight: rowHeight, margin: [12, 12] }}
-        dragConfig={{ handle: ".dragable" }}
+        dragConfig={{ handle: ".dragable", enabled: !locked }}
+        resizeConfig={{ enabled: !locked }}
         onLayoutChange={onLayoutChange}
       >
         {schema.map((x) => (
