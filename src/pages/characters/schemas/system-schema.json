@@ -126,6 +126,12 @@
           "$ref": "#/definitions/MinMaxField"
         },
         {
+          "$ref": "#/definitions/LongNumberField"
+        },
+        {
+          "$ref": "#/definitions/ThreeNumberField"
+        },
+        {
           "$ref": "#/definitions/HeaderField"
         }
       ]
@@ -295,6 +301,10 @@
           "type": "array",
           "items": {}
         },
+        "compact": {
+          "type": "boolean",
+          "description": "Компактный вид для специализаций навыков: без таблицы и настроек колонок"
+        },
         "label": {
           "type": "string"
         },
@@ -318,6 +328,65 @@
         },
         "defaultValue": {
           "type": "number"
+        },
+        "label": {
+          "type": "string"
+        },
+        "ui": {
+          "type": "string",
+          "enum": ["row", "column", "compact"]
+        },
+        "array_col": {
+          "type": "number"
+        }
+      },
+      "required": ["label", "type"]
+    },
+    "LongNumberField": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": ["longnumber", "long_number"]
+        },
+        "defaultValue": {
+          "type": "number"
+        },
+        "label": {
+          "type": "string"
+        },
+        "ui": {
+          "type": "string",
+          "enum": ["row", "column", "compact"]
+        },
+        "array_col": {
+          "type": "number"
+        }
+      },
+      "required": ["label", "type"]
+    },
+    "ThreeNumberField": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": ["threenumber", "3_number"]
+        },
+        "checkbox": {
+          "type": "boolean",
+          "description": "Показывать чекбокс перед значением (навыки Зова Ктулху)"
+        },
+        "defaultValue": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "type": "number"
+            },
+            "checked": {
+              "type": "boolean"
+            }
+          }
         },
         "label": {
           "type": "string"

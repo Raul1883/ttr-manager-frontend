@@ -1,4 +1,5 @@
 import {
+  Checkbox,
   Form,
   Input,
   Select,
@@ -14,9 +15,12 @@ import { PlusOutlined, SettingOutlined } from "@ant-design/icons";
 import type {
   ArrayField,
   Field,
+  LongNumberField,
   SelectField,
+  ThreeNumberField as ThreeNumberFieldType,
 } from "../../types/CharacterSheet";
 import { useState } from "react";
+import ThreeNumberField from "./ThreeNumberField";
 
 export type ArrayFieldProps = {
   field: ArrayField;
@@ -27,6 +31,11 @@ type CollSchema = {
   key: string;
   label: string;
   col: number;
+};
+
+type ArrayRow = {
+  name: number;
+  key: number;
 };
 
 export function InventoryTableField({ field, fullName }: ArrayFieldProps) {
@@ -79,7 +88,7 @@ export function InventoryTableField({ field, fullName }: ArrayFieldProps) {
 
       <Form.List name={listName}>
         {(fields, { add, remove }) => {
-          const columns = field.itemSchema.map((column: any) => {
+          const columns = field.itemSchema.map((column: Field) => {
             const colKey = `${fullName}${field.label}-${column.label}`;
             // Ищем актуальную ширину в нашем state
             const currentSchemaObj = schema.find((x) => x.key === colKey);
@@ -89,13 +98,14 @@ export function InventoryTableField({ field, fullName }: ArrayFieldProps) {
               title: column.label,
               dataIndex: colKey,
               width: `${(colSpan / colsCount) * 100}%`,
-              render: (_: any, record: any) => {
+              render: (_: unknown, record: ArrayRow) => {
                 return getFieldByType(
                   column.type,
                   column,
                   record.name,
                   record,
                   colKey,
+                  listName,
                 );
               },
             };
@@ -105,7 +115,7 @@ export function InventoryTableField({ field, fullName }: ArrayFieldProps) {
             title: "",
             dataIndex: "",
             width: `40px`, // Чуть фиксируем кнопку удаления, чтобы она не сжималась
-            render: (_: any, record: any) => (
+            render: (_: unknown, record: ArrayRow) => (
               <Button
                 type="text"
                 danger
@@ -194,11 +204,12 @@ export function InventoryTableField({ field, fullName }: ArrayFieldProps) {
 }
 
 const getFieldByType = (
-  type: string,
+  type: Field["type"],
   field: Field,
   name: number,
-  restField: any,
+  restField: ArrayRow,
   fieldName: string,
+  listName: string,
 ) => {
   const { key, ...fieldProps } = restField;
 
@@ -215,6 +226,49 @@ const getFieldByType = (
           className="w-full text-center"
           options={select.options.map((o) => ({ label: o, value: o }))}
         />
+      </Form.Item>
+    );
+  }
+
+  if (type === "threenumber" || type === "3_number") {
+    return (
+      <ThreeNumberField
+        key={key}
+        name={[name, fieldName]}
+        watchPath={[listName, name, fieldName]}
+        field={field as ThreeNumberFieldType}
+      />
+    );
+  }
+
+  if (type === "longnumber" || type === "long_number") {
+    return (
+      <Form.Item
+        key={key}
+        {...fieldProps}
+        name={[name, fieldName]}
+        initialValue={(field as LongNumberField).defaultValue}
+        style={{ margin: 0 }}
+      >
+        <Input
+          maxLength={12}
+          inputMode="numeric"
+          className="w-full text-center"
+        />
+      </Form.Item>
+    );
+  }
+
+  if (type === "checkbox") {
+    return (
+      <Form.Item
+        key={key}
+        {...fieldProps}
+        name={[name, fieldName]}
+        valuePropName="checked"
+        style={{ margin: 0 }}
+      >
+        <Checkbox />
       </Form.Item>
     );
   }

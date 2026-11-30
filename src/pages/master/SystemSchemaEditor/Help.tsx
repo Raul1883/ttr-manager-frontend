@@ -1,7 +1,7 @@
 import { Typography } from "antd";
 import { useState } from "react";
 
-export default () => {
+export default function Help() {
   return (
     <div>
       <div className="space-y-6">
@@ -120,6 +120,21 @@ export default () => {
                 "label": "Здоровье"}'
             />
 
+            <FieldCard
+              title="longnumber"
+              description="Длинное число (деньги, активы)"
+              example='{"type": "longnumber",
+                 "label": "Наличные"}'
+            />
+
+            <FieldCard
+              title="threenumber"
+              description="Значение, 1/2 и 1/5 от него. Для навыков — checkbox: true"
+              example='{"type": "threenumber",
+                 "label": "Скрытность",
+                 "checkbox": true}'
+            />
+
             <FieldCard title="checkbox" description="Да / нет" />
 
             <FieldCard
@@ -153,11 +168,22 @@ export default () => {
           }'
             />
           </div>
+
+          <Typography.Paragraph className="text-sm">
+            Специализации навыков Зова Ктулху задаются массивом: столбец{" "}
+            <Typography.Text code>text</Typography.Text> — редактируемое
+            название, столбец <Typography.Text code>threenumber</Typography.Text>{" "}
+            — значение с 1/2 и 1/5. Флаг{" "}
+            <Typography.Text code>compact: true</Typography.Text> делает такую
+            секцию компактной: подпись с кнопкой «+» вместо таблицы. Псевдонимы{" "}
+            <Typography.Text code>3_number</Typography.Text> и{" "}
+            <Typography.Text code>long_number</Typography.Text> тоже работают.
+          </Typography.Paragraph>
         </section>
       </div>
     </div>
   );
-};
+}
 
 type BadgeProps = {
   text: string;
@@ -188,7 +214,7 @@ function FieldCard({ title, description, example }: FieldCardProps) {
       setTimeout(() => {
         setCopied(false);
       }, 2000);
-    } catch (err) {
+    } catch {
       console.error("Ошибка копирования:");
     }
   };

@@ -1,9 +1,21 @@
 import { Form, Input, Select, Space, Typography } from "antd";
-import type { Field } from "../types/CharacterSheet";
+import type {
+  Field,
+  LongNumberField,
+  ThreeNumberField as ThreeNumberFieldType,
+} from "../types/CharacterSheet";
 import Checkbox from "antd/es/checkbox/Checkbox";
 import { InventoryTableField } from "./fields/ArrayField";
+import SpecializationField from "./fields/SpecializationField";
+import ThreeNumberField from "./fields/ThreeNumberField";
 
-export default ({ field, prefix }: { field: Field; prefix: string }) => {
+export default function FieldRender({
+  field,
+  prefix,
+}: {
+  field: Field;
+  prefix: string;
+}) {
   const fullName = `${prefix}.${field.label}`;
 
   switch (field.type) {
@@ -23,6 +35,29 @@ export default ({ field, prefix }: { field: Field; prefix: string }) => {
         </Form.Item>
       );
     }
+
+    case "longnumber":
+    case "long_number":
+      return (
+        <Form.Item
+          name={fullName}
+          label={field.label}
+          initialValue={(field as LongNumberField).defaultValue}
+        >
+          <Input maxLength={12} inputMode="numeric" style={{ width: "8em" }} />
+        </Form.Item>
+      );
+
+    case "threenumber":
+    case "3_number":
+      return (
+        <Form.Item label={field.label} style={{ marginBottom: 0 }}>
+          <ThreeNumberField
+            name={fullName}
+            field={field as ThreeNumberFieldType}
+          />
+        </Form.Item>
+      );
 
     case "minmax":
       return (
@@ -103,9 +138,13 @@ export default ({ field, prefix }: { field: Field; prefix: string }) => {
       );
 
     case "array":
-      return <InventoryTableField field={field} fullName={fullName} />;
+      return field.compact ? (
+        <SpecializationField field={field} fullName={fullName} />
+      ) : (
+        <InventoryTableField field={field} fullName={fullName} />
+      );
 
     default:
       return null;
   }
-};
+}

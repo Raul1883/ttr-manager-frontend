@@ -21,6 +21,20 @@ export type MinMaxField = BaseField & {
   defaultValue?: number;
 };
 
+export type LongNumberField = BaseField & {
+  // long_number — читаемая запись из заметок по Зову Ктулху
+  type: "longnumber" | "long_number";
+  defaultValue?: number;
+};
+
+// Значение, 1/2 и 1/5 от него (характеристики и навыки Зова Ктулху).
+// Две последние цифры вычисляются рендером и в данные не сохраняются.
+export type ThreeNumberField = BaseField & {
+  type: "threenumber" | "3_number";
+  checkbox?: boolean;
+  defaultValue?: { value?: number; checked?: boolean };
+};
+
 export type TextField = BaseField & {
   type: "text";
   defaultValue?: string;
@@ -45,7 +59,9 @@ export type CheckboxField = BaseField & {
 export type ArrayField = BaseField & {
   type: "array";
   itemSchema: Field[];
-  defaultValue?: any[];
+  defaultValue?: unknown[];
+  // Компактный вид для специализаций: строка добавления вместо большой таблицы
+  compact?: boolean;
 };
 
 export type Field =
@@ -56,6 +72,8 @@ export type Field =
   | CheckboxField
   | ArrayField
   | MinMaxField
+  | LongNumberField
+  | ThreeNumberField
   | HeaderField;
 
 export type Section = {
@@ -76,5 +94,5 @@ export interface ListSchema {
 
 export interface SectionProps {
   section: Section;
-  form: FormInstance<any>;
+  form: FormInstance;
 }

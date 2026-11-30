@@ -57,6 +57,10 @@
   `pb.baseUrl` = `"/"` (дефолт SDK) → все запросы идут **same-origin** на
   `/api/...`. Проксирование API к PocketBase настроено внешним reverse-proxy
   домена, в этом репозитории его нет.
+- Админка локального PocketBase (`http://127.0.0.1:8090/_/`): логин
+  `raul@raul.com`, пароль `raul@raul.com`. Для записи в коллекции с
+  закрытыми правилами (например, `list_schemas`) авторизуйся как суперпользователь
+  через `POST /api/collections/_superusers/auth-with-password`.
 
 ## Структура
 
