@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { CSSProperties } from "react";
 import { FORGE_LEVELS, toForgeLevel } from "./const";
 import type { CatalogSelection, ForgeLevel, ForgePhase } from "./types";
 import ForgeProgressBar from "./ForgeProgressBar";
@@ -21,6 +22,29 @@ import longPolearm from "../../../../assets/weapon-gen/long-polearm.svg";
 
 import bar from "../../../../assets/weapon-gen/select.svg";
 import { Typography } from "antd";
+
+interface ForgeImageProps {
+  src: string;
+  alt: string;
+  className?: string;
+}
+
+/** SVG кузни монохромные: маска окрашивает их в цвет текста текущей темы. */
+function ForgeImage({ src, alt, className = "" }: ForgeImageProps) {
+  const style: CSSProperties = {
+    backgroundColor: "var(--forge-text-main)",
+    maskImage: `url("${src}")`,
+    WebkitMaskImage: `url("${src}")`,
+    maskPosition: "center",
+    WebkitMaskPosition: "center",
+    maskRepeat: "no-repeat",
+    WebkitMaskRepeat: "no-repeat",
+    maskSize: "contain",
+    WebkitMaskSize: "contain",
+  };
+
+  return <div role="img" aria-label={alt} className={className} style={style} />;
+}
 
 interface ForgeControlsProps {
   lvl: ForgeLevel;
@@ -86,8 +110,8 @@ export default function ForgeControls({
       >
         <Typography.Title level={4}>Уровень кузнеца</Typography.Title>
 
-        <img
-          className="max-h-48 w-full object-contain mb-3"
+        <ForgeImage
+          className="mb-3 h-48 w-full"
           src={LEVEL_IMAGE[lvl]}
           alt={`Кузнец: ${levelLabel}`}
         />
@@ -121,8 +145,8 @@ export default function ForgeControls({
           aria-haspopup="dialog"
           aria-label="Выбрать чертеж из справочника"
         >
-          <img
-            className={`block max-h-32 w-full object-contain ${phase === "result" || phase === "forging" ? "anim-rotate-item" : ""}`}
+          <ForgeImage
+            className={`h-32 w-full ${phase === "result" || phase === "forging" ? "anim-rotate-item" : ""}`}
             src={GROUP_IMAGE[currentCategory] || bar}
             alt={`Категория: ${currentCategory}`}
           />

@@ -1,8 +1,19 @@
 /* Фон «бумаги с сеткой» и аккуратный скролл — только для графа достижений. */
 .achievements-graph {
-  background-color: #f4ecdb;
-  background-image: radial-gradient(#d9cdb4 1px, transparent 1px);
+  --graph-bg: #f4ecdb;
+  --graph-dot: #d9cdb4;
+  --graph-scroll-thumb: #c9bda2;
+
+  background-color: var(--graph-bg);
+  background-image: radial-gradient(var(--graph-dot) 1px, transparent 1px);
   background-size: 20px 20px;
+}
+
+/* Класс dark ставит ThemeProvider на корневой элемент. */
+:root.dark .achievements-graph {
+  --graph-bg: #201d18;
+  --graph-dot: rgba(228, 220, 200, 0.16);
+  --graph-scroll-thumb: #5c574b;
 }
 
 .achievements-graph::-webkit-scrollbar {
@@ -11,11 +22,11 @@
 }
 
 .achievements-graph::-webkit-scrollbar-thumb {
-  border: 2px solid #f4ecdb;
+  border: 2px solid var(--graph-bg);
   border-radius: 6px;
-  background: #c9bda2;
+  background: var(--graph-scroll-thumb);
 }
 
 .achievements-graph::-webkit-scrollbar-track {
-  background: #f4ecdb;
+  background: var(--graph-bg);
 }

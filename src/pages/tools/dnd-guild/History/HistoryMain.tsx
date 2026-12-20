@@ -8,6 +8,7 @@ import {
   Tag,
   Timeline,
   Typography,
+  theme,
 } from "antd";
 
 import MainLayout from "../../../../components/MainLayout";
@@ -68,6 +69,7 @@ export const QuestChronologyPage: React.FC = () => {
     [COLLECTIONS.guildHistory],
     ([coll]) => pb.collection(coll).getFullList<Quest>(),
   );
+  const { token } = theme.useToken();
 
   const groupedChronology = useMemo(() => {
     if (!data) return {};
@@ -209,7 +211,7 @@ export const QuestChronologyPage: React.FC = () => {
                       height: 12,
                       overflow: "hidden",
                       borderRadius: 6,
-                      background: "#f0f0f0",
+                      background: token.colorFillTertiary,
                     }}
                   >
                     {statusEntries.map(({ status, count }) =>
@@ -280,7 +282,7 @@ export const QuestChronologyPage: React.FC = () => {
                           style={{
                             height: 6,
                             borderRadius: 4,
-                            background: "#f0f0f0",
+                            background: token.colorFillTertiary,
                             overflow: "hidden",
                           }}
                         >
@@ -322,7 +324,7 @@ export const QuestChronologyPage: React.FC = () => {
                           style={{
                             height: 6,
                             borderRadius: 4,
-                            background: "#f0f0f0",
+                            background: token.colorFillTertiary,
                             overflow: "hidden",
                           }}
                         >
@@ -350,7 +352,7 @@ export const QuestChronologyPage: React.FC = () => {
 
         {Object.entries(groupedChronology).map(([seasonTitle, quests]) => (
           <div key={seasonTitle}>
-            <Divider style={{ borderColor: "gray" }}>
+            <Divider style={{ borderColor: token.colorBorder }}>
               <Title level={4}>{seasonTitle}</Title>
             </Divider>
 
@@ -372,9 +374,13 @@ export const QuestChronologyPage: React.FC = () => {
                       style={{
                         width: "100%",
                         borderColor:
-                          quest.status === "Провал" ? "#ffccc7" : undefined,
+                          quest.status === "Провал"
+                            ? token.colorErrorBorder
+                            : undefined,
                         backgroundColor:
-                          quest.status === "Провал" ? "#fff1f0" : "#ffffff",
+                          quest.status === "Провал"
+                            ? token.colorErrorBg
+                            : token.colorBgContainer,
                       }}
                       title={quest.title}
                       extra={
@@ -402,7 +408,7 @@ export const QuestChronologyPage: React.FC = () => {
                           style={{
                             marginBottom: 12,
                             padding: "8px",
-                            background: "#fff2f0",
+                            background: token.colorErrorBg,
                             borderRadius: 6,
                           }}
                         >

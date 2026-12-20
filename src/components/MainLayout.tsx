@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from "react";
-import { Button, Layout, Menu, Drawer, Grid } from "antd";
+import { Button, Layout, Menu, Drawer, Grid, theme } from "antd";
 import type { MenuProps } from "antd";
-import { MenuOutlined } from "@ant-design/icons";
+import { MenuOutlined, MoonOutlined, SunOutlined } from "@ant-design/icons";
 import { Link, useLocation } from "react-router-dom";
 import { AuthButton } from "./AuthButton";
 import { useAuth } from "../contexts/AuthContext";
+import { useTheme } from "../contexts/ThemeContext";
 import { ROLES } from "../types/Role";
 import type { Role } from "../types/Role";
 
@@ -86,7 +87,9 @@ const AppLayout = ({
   const [drawerPath, setDrawerPath] = useState<string | null>(null);
   const location = useLocation();
   const screens = useBreakpoint();
+  const { token } = theme.useToken();
   const { user, role } = useAuth();
+  const { mode, toggleMode } = useTheme();
 
   // Если экран меньше "md" (768px), считаем его мобильным. Сравниваем именно
   // с false: на первом рендере breakpoint ещё undefined, и мобильная вёрстка
@@ -125,12 +128,12 @@ const AppLayout = ({
               : "0 4px 12px rgba(0, 0, 0, 0.03)",
             height: "56px",
             lineHeight: "56px",
-            backgroundColor: "#fff",
+            backgroundColor: token.colorBgContainer,
           }}
         >
           <Link
             to="/"
-            style={{ color: "black" }}
+            style={{ color: token.colorText }}
             className="text-xl sm:text-2xl md:text-3xl font-bold whitespace-nowrap"
           >
             TTR manager
@@ -211,7 +214,20 @@ const AppLayout = ({
             padding: isMobile ? "12px" : "24px",
           }}
         >
-          TTR manager ©2026
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <span>TTR manager ©2026</span>
+            <Button
+              type="text"
+              size="small"
+              icon={mode === "light" ? <MoonOutlined /> : <SunOutlined />}
+              onClick={toggleMode}
+              aria-label={
+                mode === "light" ? "Включить тёмную тему" : "Включить светлую тему"
+              }
+            >
+              {mode === "light" ? "Тёмная тема" : "Светлая тема"}
+            </Button>
+          </div>
         </Footer>
       )}
     </Layout>

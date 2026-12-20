@@ -4,6 +4,26 @@
 :root.dark {
   --callout-bg-color: #161616;
 }
+
+/* Тёмный режим задаётся на корневом элементе (см. ThemeProvider) */
+:root.dark .markdown-body {
+  --md-text-color: #e4dcc8;
+  --md-bg-color: #26231e;
+  --md-link-color: #a8c59a;
+  --md-link-active-color: #a8c59a;
+  --md-border-color: #4a5a46;
+  --md-code-bg: #1f1c18;
+  --md-code-color: #e4dcc8;
+  --md-blockquote-border: #4a5a46;
+  --md-table-header-bg: #1f1c18;
+  --md-table-border: #4a463c;
+  --md-hr-color: #4a5a46;
+}
+
+:root.dark .markdown-body blockquote,
+:root.dark .markdown-body h6 {
+  color: #b8b2a4;
+}
 .blockquote,
 .callout {
   background: #f2f3f5;

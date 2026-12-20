@@ -13,6 +13,28 @@
   --forge-text-muted: #756a5c;
   --forge-accent: #a15c17; /* Цвет свечения и кнопок (бронза/медь) */
   --forge-border: #d2c5ab;
+  --forge-inverse: #fcf5e4; /* Контраст к text-main на кнопках и активных пунктах */
+  --forge-overlay: rgba(58, 51, 42, 0.72);
+  --forge-overlay-text: #fcf5e4;
+  --forge-item-bg: #fffdf7;
+  --forge-backdrop: rgba(58, 51, 42, 0.45);
+}
+
+/* Класс dark ставит ThemeProvider на корневой элемент. Пикер рендерится
+   порталом в body, поэтому переменные заданы и на его подложке. */
+:root.dark .forge-container,
+:root.dark .forge-picker-backdrop {
+  --forge-bg-light: #26231e;
+  --forge-bg-dark: #38342c;
+  --forge-text-main: #e4dcc8;
+  --forge-text-muted: rgba(228, 220, 200, 0.65);
+  --forge-accent: #c99635;
+  --forge-border: #4a463c;
+  --forge-inverse: #1a1712;
+  --forge-overlay: rgba(0, 0, 0, 0.75);
+  --forge-overlay-text: #e4dcc8;
+  --forge-item-bg: #2f2b24;
+  --forge-backdrop: rgba(0, 0, 0, 0.7);
 }
 
 .forge-container {
@@ -69,7 +91,7 @@
   width: 100%;
   min-height: 60px;
   background-color: var(--forge-text-main);
-  color: var(--forge-bg-light);
+  color: var(--forge-inverse);
   border: none;
   border-radius: 6px;
   font-weight: 700;
@@ -434,8 +456,8 @@
   bottom: 0;
   left: 0;
   padding: 0.25rem;
-  background: rgba(58, 51, 42, 0.72);
-  color: var(--forge-bg-light);
+  background: var(--forge-overlay);
+  color: var(--forge-overlay-text);
   font-size: 0.7rem;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -459,7 +481,7 @@
   align-items: center;
   justify-content: center;
   padding: 1rem;
-  background: rgba(58, 51, 42, 0.45);
+  background: var(--forge-backdrop);
   backdrop-filter: blur(2px);
   animation: pickerFadeIn 0.2s ease-out;
 }
@@ -592,7 +614,7 @@
 
 .forge-picker-category.active {
   background: var(--forge-text-main);
-  color: var(--forge-bg-light);
+  color: var(--forge-inverse);
 }
 
 .forge-picker-category:focus-visible {
@@ -621,7 +643,7 @@
   padding: 0.75rem;
   border: 1px solid var(--forge-border);
   border-radius: 8px;
-  background: #fffdf7;
+  background: var(--forge-item-bg);
   color: var(--forge-text-main);
   text-align: left;
   cursor: pointer;
@@ -728,7 +750,7 @@
   overflow: hidden;
   border: 1px solid var(--forge-border);
   border-radius: 8px;
-  background: #fffdf7;
+  background: var(--forge-item-bg);
 }
 
 .forge-props-group--advantage {

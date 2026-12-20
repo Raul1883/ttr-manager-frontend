@@ -25,7 +25,9 @@ import { ConfigProvider, App as AppAntD } from "antd";
 import MainPage from "./pages/MainPage";
 import React, { Suspense } from "react";
 import CharacterMain from "./pages/characters/renderV2/CharacterMain";
-import { TypewriterTheme } from "./assets/const";
+import { getTypewriterTheme } from "./assets/const";
+import { ThemeProvider } from "./contexts/ThemeProvider";
+import { useTheme } from "./contexts/ThemeContext";
 import { Applications } from "./pages/master/Applications";
 import NotFoundPage from "./pages/NotFoundPage";
 import MasterPanel from "./pages/master/MasterPanel";
@@ -44,10 +46,12 @@ const CharacterSchemasEditor = React.lazy(
 );
 const MdEditor = React.lazy(() => import("./pages/tools/wiki/MdEditor"));
 
-function App() {
+function AppContent() {
+  const { mode } = useTheme();
+
   return (
     <AppAntD>
-      <ConfigProvider theme={TypewriterTheme}>
+      <ConfigProvider theme={getTypewriterTheme(mode)}>
         <BrowserRouter basename="/">
           <AuthProvider>
             <Suspense fallback={<div>Загрузка...</div>}>
@@ -141,4 +145,10 @@ function App() {
   );
 }
 
-export default App;
+export default function App() {
+  return (
+    <ThemeProvider>
+      <AppContent />
+    </ThemeProvider>
+  );
+}

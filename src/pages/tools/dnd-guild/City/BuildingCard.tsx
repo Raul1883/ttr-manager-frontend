@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Card, Button, Modal, Flex, Typography, Popover } from "antd";
+import type { CSSProperties } from "react";
+import { Card, Button, Modal, Flex, Typography, Popover, theme } from "antd";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { ProductItems } from "./ProductItems";
@@ -21,17 +22,39 @@ export default function BuildingCard({
   const [isDetailsModalOpen, setIsDetailsModalOpen] = useState<boolean>(false);
   const [isProductsModalOpen, setIsProductsModalOpen] =
     useState<boolean>(false);
+  const { token } = theme.useToken();
+
+  // SVG из PocketBase имеют свою заливку, поэтому красим их через маску:
+  // фон элемента обрезается по контуру иконки и принимает цвет текста темы.
+  const iconStyle: CSSProperties | undefined = data.img
+    ? {
+        backgroundColor: token.colorText,
+        maskImage: `url("${data.img}")`,
+        WebkitMaskImage: `url("${data.img}")`,
+        maskPosition: "center",
+        WebkitMaskPosition: "center",
+        maskRepeat: "no-repeat",
+        WebkitMaskRepeat: "no-repeat",
+        maskSize: "contain",
+        WebkitMaskSize: "contain",
+      }
+    : undefined;
 
   return (
     <>
       <Card
         className="w-70 pb-2"
         cover={
-          <img
-            alt={data.name}
-            src={data.img}
-            className="h-40 object-contain p-2"
-          />
+          data.img ? (
+            <div className="flex h-40 items-center justify-center p-2">
+              <div
+                role="img"
+                aria-label={data.name}
+                className="h-full w-full"
+                style={iconStyle}
+              />
+            </div>
+          ) : undefined
         }
         title={data.name}
         extra={

@@ -1,6 +1,6 @@
 // Компонент WikiLayout.tsx
 import React, { useState } from "react";
-import { Layout, Splitter, Grid, Drawer, Button } from "antd";
+import { Layout, Splitter, Grid, Drawer, Button, theme } from "antd";
 import { BookOutlined } from "@ant-design/icons";
 import { useLocation } from "react-router-dom";
 import { WikiSidebar } from "./WikiSidebar";
@@ -18,6 +18,7 @@ export const WikiLayout: React.FC<{ children: React.ReactNode }> = ({
   // setState внутри эффекта.
   const [drawerPath, setDrawerPath] = useState<string | null>(null);
   const screens = useBreakpoint();
+  const { token } = theme.useToken();
   const location = useLocation();
 
   // Если экран меньше "md" (768px), считаем его мобильным
@@ -31,7 +32,7 @@ export const WikiLayout: React.FC<{ children: React.ReactNode }> = ({
         /* ================= МОБИЛЬНАЯ ВЕРСИЯ ================= */
         <div
           style={{
-            background: "#fcf5e4",
+            background: token.colorBgContainer,
             borderRadius: "4px",
             minHeight: "calc(100vh - 56px)",
             position: "relative", // Для правильного позиционирования внутри
@@ -41,7 +42,11 @@ export const WikiLayout: React.FC<{ children: React.ReactNode }> = ({
               доступно в любой момент чтения (на тач-устройствах нет hover). */}
           <div
             className="sticky z-[99] flex items-center gap-2 border-b px-3 py-2"
-            style={{ top: 56, background: "#fcf5e4", borderColor: "#e8e8e8" }}
+            style={{
+              top: 56,
+              background: token.colorBgContainer,
+              borderColor: token.colorBorderSecondary,
+            }}
           >
             <Button
               size="small"
@@ -74,7 +79,7 @@ export const WikiLayout: React.FC<{ children: React.ReactNode }> = ({
         /* ================= ДЕСКТОПНАЯ ВЕРСИЯ ================= */
         <Splitter
           style={{
-            background: "#fcf5e4",
+            background: token.colorBgContainer,
             borderRadius: "4px",
             minHeight: "calc(100vh - 56px)",
           }}
