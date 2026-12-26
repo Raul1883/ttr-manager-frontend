@@ -21,7 +21,7 @@
 - SWR 2 — кэширование серверных данных
 - react-router-dom 7 — маршрутизация (declarative `<Routes>`)
 - react-grid-layout — перетаскиваемый layout листа персонажа
-- CodeMirror 6 + ajv + json-source-map — редактор JSON-схем с линтингом
+- AJV — проверка схем в конструкторе и текстовом редакторе JSON
 - react-markdown (+ remark-gfm, remark-callouts, remarkWikiLinks) и
   TipTap — редактор wiki
 
@@ -195,14 +195,13 @@ await pb.collection(COLLECTIONS.characters).update(id, body);
    `Section { title, fields, layout?, columns? }`, `ListSchema`.
 2. **JSON-схема для линтинга редактора** —
    `src/pages/characters/schemas/system-schema.json` (валидируется ajv в
-   CodeMirror-linter'е). Генератора нет — схема **правится вручную** и должна
+   редакторе при загрузке, переключении из JSON и сохранении). Генератора нет — схема **правится вручную** и должна
    синхронно следовать типам из `CharacterSheet.tsx`. Расхождение = ложные
    ошибки/пропуски в редакторе.
-   ⚠️ Поля `key` в схеме листа **нет** — идентификатор поля это его `label`
-   (уникальность `label` проверяет редактор).
+   Секции и поля имеют необязательный key. Для старых схем используется
+   title или label. Редактор проверяет уникальность ключей среди соседних элементов.
 3. **Редактор** — `src/pages/master/SystemSchemaEditor/`:
-   `ListSchemas.tsx` (список/CRUD), `ListSchemasEditor.tsx` (CodeMirror + ajv +
-   `json-source-map` для позиции ошибок; `useUnsavedChangesWarning`), `Help.tsx`
+   `ListSchemas.tsx` (список/CRUD), `ListSchemasEditor.tsx` (конструктор, JSON и AJV; `useUnsavedChangesWarning`), `Help.tsx`
    (шпаргалка по языку схемы). Сохранение — в коллекцию `list_schemas`.
 4. **Рендер** — `src/pages/characters/renderV2/`:
    `CharacterMain` (SWR `["characters", id]` с `expand=list_schema`, antd Form,
@@ -210,7 +209,7 @@ await pb.collection(COLLECTIONS.characters).update(id, body);
    `FieldRender` (switch по `field.type`) → `fields/ArrayField`.
 5. **Данные** персонажа лежат в `characters.data_fields` (JSON-объект). Layout
    пользователя — в localStorage: `character-layout-${id}`,
-   `section_${title}_columns`, `colls.${listName}`.
+   `section_${key ?? title}_columns`, `colls.${listName}`.
 
 ## Известные ловушки (важно!)
 
@@ -238,9 +237,7 @@ await pb.collection(COLLECTIONS.characters).update(id, body);
    переделывай без задачи.
 8. **`../info.md`** (в родительской папке) — старое ТЗ; упоминание FastAPI
    там устарело, бэкенд — PocketBase. Не ориентируйся на него вслепую.
-9. `src/pages/characters/types/json-source-map.d.ts` — **нужная**
-   ambient-декларация (пакет `json-source-map` без типов). Не удаляй.
-10. **`data_fiels`** — старая опечатка в имени поля, уже исправлена в БД
+9. **`data_fiels`** — старая опечатка в имени поля, уже исправлена в БД
     (`data_fields`) и в коде. Если встретишь `data_fiels` — это баг, а не схема.
 
 ## Конвенции

@@ -19,6 +19,7 @@ export default function Help() {
 
           <div className="bg-gray-100 rounded-md p-3 font-mono text-xs overflow-x-auto">
             {`{
+  "key": "main",
   "title": "Основное",
   "layout": "compact",
   "columns": 2,
@@ -56,6 +57,7 @@ export default function Help() {
 
           <div className="bg-gray-100 rounded-md p-3 font-mono text-xs overflow-x-auto">
             {`{
+  "key": "name",
   "label": "Имя",
   "type": "text"
 }`}
@@ -65,6 +67,12 @@ export default function Help() {
             <div>
               <span className="font-medium">label</span> — подпись и
               уникальный идентификатор поля
+            </div>
+
+            <div>
+              <span className="font-medium">key</span> — ключ секции, поля или
+              колонки. При переименовании меняйте только title или label.
+              Если ключ пропущен, редактор подставит название.
             </div>
 
             <div>

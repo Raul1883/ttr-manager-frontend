@@ -25,6 +25,7 @@ import ThreeNumberField from "./ThreeNumberField";
 export type ArrayFieldProps = {
   field: ArrayField;
   fullName: string;
+  preview?: boolean;
 };
 
 type CollSchema = {
@@ -38,16 +39,16 @@ type ArrayRow = {
   key: number;
 };
 
-export function InventoryTableField({ field, fullName }: ArrayFieldProps) {
-  const listName = `${fullName}${field.label}`;
+export function InventoryTableField({ field, fullName, preview }: ArrayFieldProps) {
+  const listName = `${fullName}${field.key ?? field.label}`;
   const colsCount = 24;
 
   const getLS = () => {
-    const sch = localStorage.getItem(`colls.${listName}`);
+    const sch = preview ? null : localStorage.getItem(`colls.${listName}`);
 
     if (!sch) {
       const defaultSchema = field.itemSchema.map((f) => ({
-        key: `${fullName}${field.label}-${f.label}`,
+        key: `${listName}-${f.key ?? f.label}`,
         label: f.label,
         col: f.array_col || 1,
       }));
@@ -89,10 +90,10 @@ export function InventoryTableField({ field, fullName }: ArrayFieldProps) {
       <Form.List name={listName}>
         {(fields, { add, remove }) => {
           const columns = field.itemSchema.map((column: Field) => {
-            const colKey = `${fullName}${field.label}-${column.label}`;
+            const colKey = `${listName}-${column.key ?? column.label}`;
             // Ищем актуальную ширину в нашем state
             const currentSchemaObj = schema.find((x) => x.key === colKey);
-            const colSpan = currentSchemaObj ? currentSchemaObj.col : 1;
+            const colSpan = preview ? column.array_col || 1 : currentSchemaObj?.col || 1;
 
             return {
               title: column.label,
@@ -137,14 +138,14 @@ export function InventoryTableField({ field, fullName }: ArrayFieldProps) {
               />
 
               <div className="flex justify-end mt-2 gap-x-2">
-                <Button
+                {!preview && <Button
                   type="dashed"
                   onClick={() => setIsSettingsOpen(true)}
                   icon={<SettingOutlined />}
                   className="hover:bg-gray-100"
                 >
                   Ширина столбцов
-                </Button>
+                </Button>}
                 <Button
                   type="dashed"
                   onClick={() => add()}

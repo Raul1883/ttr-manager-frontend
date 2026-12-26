@@ -16,13 +16,13 @@ type Props = {
  * и добавленные строки без таблицы и настроек ширины колонок.
  */
 export default function SpecializationField({ field, fullName }: Props) {
-  const listName = `${fullName}${field.label}`;
+  const listName = `${fullName}${field.key ?? field.label}`;
   const nameColumn = field.itemSchema.find((item) => item.type === "text");
   const valueColumn = field.itemSchema.find(
     (item) => item.type === "threenumber" || item.type === "3_number",
   );
-  const nameKey = nameColumn ? `${listName}-${nameColumn.label}` : null;
-  const valueKey = valueColumn ? `${listName}-${valueColumn.label}` : null;
+  const nameKey = nameColumn ? `${listName}-${nameColumn.key ?? nameColumn.label}` : null;
+  const valueKey = valueColumn ? `${listName}-${valueColumn.key ?? valueColumn.label}` : null;
 
   return (
     <div className="mb-1">

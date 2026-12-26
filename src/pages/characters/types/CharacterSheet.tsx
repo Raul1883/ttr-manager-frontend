@@ -2,6 +2,7 @@ import type { FormInstance } from "antd";
 import type { Layout } from "react-grid-layout";
 
 type BaseField = {
+  key?: string;
   label: string;
   ui?: "row" | "column" | "compact";
   array_col?: number; // Кол-во колонок, которое занимает элемент в массиве (12 - полная ширина)
@@ -77,6 +78,7 @@ export type Field =
   | HeaderField;
 
 export type Section = {
+  key?: string;
   title: string;
   fields: Field[];
   layout?: "unbound" | "compact" | "list";

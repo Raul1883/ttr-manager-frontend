@@ -22,14 +22,14 @@ export default function CharacterGrid({
   locked,
 }: {
   schema: Section[];
-  systemId: string;
+  systemId?: string;
   layout: Layout;
-  setLayout: any;
+  setLayout: (layout: Layout) => void;
   locked: boolean;
 }) {
   const { width, containerRef } = useContainerWidth();
 
-  const onLayoutChange = (newLayout: any) => {
+  const onLayoutChange = (newLayout: Layout) => {
     setLayout(newLayout);
     localStorage.setItem(
       `character-layout-${systemId}`,
@@ -45,11 +45,13 @@ export default function CharacterGrid({
         gridConfig={{ cols: colsCount, rowHeight: rowHeight, margin: [12, 12] }}
         dragConfig={{ handle: ".dragable", enabled: !locked }}
         resizeConfig={{ enabled: !locked }}
-        onLayoutChange={onLayoutChange}
+        onLayoutChange={systemId ? onLayoutChange : undefined}
+        onDragStop={systemId ? undefined : setLayout}
+        onResizeStop={systemId ? undefined : setLayout}
       >
         {schema.map((x) => (
-          <div key={x.title} style={{ overflow: "hidden" }}>
-            <SectionRender section={x} />
+          <div key={x.key ?? x.title} style={{ overflow: "hidden" }}>
+            <SectionRender section={x} preview={!systemId} />
           </div>
         ))}
       </ReactGridLayout>

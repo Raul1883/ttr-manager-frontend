@@ -12,11 +12,13 @@ import ThreeNumberField from "./fields/ThreeNumberField";
 export default function FieldRender({
   field,
   prefix,
+  preview,
 }: {
   field: Field;
   prefix: string;
+  preview?: boolean;
 }) {
-  const fullName = `${prefix}.${field.label}`;
+  const fullName = `${prefix}.${field.key ?? field.label}`;
 
   switch (field.type) {
     case "number": {
@@ -141,7 +143,7 @@ export default function FieldRender({
       return field.compact ? (
         <SpecializationField field={field} fullName={fullName} />
       ) : (
-        <InventoryTableField field={field} fullName={fullName} />
+        <InventoryTableField field={field} fullName={fullName} preview={preview} />
       );
 
     default:

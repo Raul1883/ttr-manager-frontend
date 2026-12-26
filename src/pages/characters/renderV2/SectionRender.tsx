@@ -4,13 +4,15 @@ import FieldRender from "./FieldRender";
 import { Button, Card, Flex } from "antd";
 import hand from "/src/assets/hand-svgrepo-com.svg";
 
-export default ({ section }: { section: Section }) => {
+export default ({ section, preview = false }: { section: Section; preview?: boolean }) => {
   const getColsCount = () => {
-    const saved = localStorage.getItem(`section_${section.title}_columns`);
+    if (preview) return section.columns || 1;
+    const saved = localStorage.getItem(`section_${section.key ?? section.title}_columns`);
     return saved ? parseInt(saved, 10) : section.columns || 1;
   };
 
-  const [columns, setColumns] = useState<number>(getColsCount());
+  const [savedColumns, setColumns] = useState<number>(getColsCount());
+  const columns = preview ? section.columns || 1 : savedColumns;
 
   const rows = Math.ceil(section.fields.length / columns);
 
@@ -38,7 +40,7 @@ export default ({ section }: { section: Section }) => {
 
   const setColsCount = (newCount: number) => {
     localStorage.setItem(
-      `section_${section.title}_columns`,
+      `section_${section.key ?? section.title}_columns`,
       newCount.toString(),
     );
   };
@@ -48,10 +50,10 @@ export default ({ section }: { section: Section }) => {
       title={section.title}
       extra={
         <Flex>
-          <div>
+          {!preview && <div>
             <Button onClick={() => resizeGrid(true)}>+</Button>
             <Button onClick={() => resizeGrid(false)}>-</Button>
-          </div>
+          </div>}
           <Button className="dragable cursor-grab active:cursor-grabbing">
             <img src={hand} className="w-4 h-4 " />
           </Button>
@@ -61,7 +63,7 @@ export default ({ section }: { section: Section }) => {
     >
       <div className={`${section.title}`} style={getGridStyle()}>
         {section.fields.map((x) => (
-          <FieldRender field={x} prefix={section.title} key={x.label} />
+          <FieldRender field={x} prefix={section.key ?? section.title} key={x.key ?? x.label} preview={preview} />
         ))}
       </div>
     </Card>

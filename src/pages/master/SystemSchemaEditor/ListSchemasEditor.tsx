@@ -1,315 +1,156 @@
-import { useEffect, useRef, useState } from "react";
-import { EditorState } from "@codemirror/state";
-import { EditorView, basicSetup } from "codemirror";
-import { json } from "@codemirror/lang-json";
+import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import useSWR from "swr";
+import Ajv from "ajv";
+import { Alert, Button, Input, message, Modal, Segmented, theme } from "antd";
+import { ArrowLeftOutlined, SaveOutlined } from "@ant-design/icons";
 import { getById } from "../../../API/Fetcher";
-import type { ListSchemaRead } from "../../../types/ListSchemasTypes";
-import { linter, type Diagnostic } from "@codemirror/lint";
-
-import Ajv, { type ErrorObject } from "ajv";
-import { parse, type Pointer } from "json-source-map";
-
-import schema from "../../characters/schemas/system-schema.json";
-import Help from "./Help";
-import type {
-  ArrayField,
-  ListSchema,
-  Field,
-  Section,
-} from "../../characters/types/CharacterSheet";
-import { useUnsavedChangesWarning } from "../../../hooks/useUnsavedChangesWarning";
 import { pb } from "../../../API/PocketBase";
 import { COLLECTIONS } from "../../../API/collections";
-import { message, Modal } from "antd";
+import { useUnsavedChangesWarning } from "../../../hooks/useUnsavedChangesWarning";
+import schema from "../../characters/schemas/system-schema.json";
+import type { ListSchema } from "../../characters/types/CharacterSheet";
+import { withKeys, duplicateKeyPaths } from "./schemaKeys";
+import Help from "./Help";
+import VisualEditor from "./VisualEditor";
+import { sectionLayout } from "./visualSchema";
 
-const ajv = new Ajv({
-  allErrors: true,
-});
+const validate = new Ajv({ allErrors: true }).compile<ListSchema>(schema);
 
-const validate = ajv.compile(schema);
-
-export default () => {
+export default function ListSchemasEditor() {
   const { id } = useParams();
+  const { data, error, mutate } = useSWR<ListSchema>([COLLECTIONS.listSchemas, id], ([path, id]) =>
+    getById(path, id as string),
+  );
+  if (error) return "Ошибка";
+  if (!data || !id) return "Загрузка";
+  return <Editor key={id} initial={{ id, name: data.name, schema: data.schema }} onSave={async (next) => {
+    const saved = await pb.collection(COLLECTIONS.listSchemas).update<ListSchema>(id, {
+      name: next.name,
+      schema: next.schema,
+    });
+    await mutate(saved, { revalidate: false });
+  }} />;
+}
+
+function Editor({ initial, onSave }: {
+  initial: ListSchema;
+  onSave: (next: ListSchema) => Promise<void>;
+}) {
   const navigate = useNavigate();
-  const containerRef = useRef<HTMLDivElement>(null);
-  const editorRef = useRef<EditorView | null>(null);
+  const { token } = theme.useToken();
+  const [draft, setDraft] = useState(() =>
+    validate(initial) && !duplicateKeyPaths(initial).length ? withKeys(initial) : initial,
+  );
+  const [mode, setMode] = useState<"Поля" | "Разметка и предпросмотр" | "JSON">(() =>
+    !validate(draft) || duplicateKeyPaths(draft).length ? "JSON" : "Поля",
+  );
+  const [jsonText, setJsonText] = useState(() => JSON.stringify(draft, null, 2));
+  const jsonMode = mode === "JSON";
   const [modalOpen, setModalOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
   useUnsavedChangesWarning();
 
-  const {
-    data: rawData,
-    isLoading,
-    error,
-    mutate,
-  } = useSWR<ListSchemaRead>([COLLECTIONS.listSchemas, id], ([path, id]) => {
-    return getById(path, id as string);
-  });
-
-  const data = {
-    id: rawData?.id,
-    name: rawData?.name,
-    schema: rawData?.schema,
-  };
-
-  const jsonSchemaLinter = linter((view): any[] => {
-    const text = view.state.doc.toString();
-
+  function parseJson(): unknown {
     try {
-      const { data, pointers } = parse(text);
-
-      const valid = validate(data);
-
-      const duplicateDiagnostics = getDublicateKeys(data, pointers);
-
-      if (valid && duplicateDiagnostics.length === 0) return [];
-
-      const schemaDiagnostics = valid
-        ? []
-        : (validate.errors || []).map((err) => {
-            const path = getErrorPath(err);
-
-            const pointer =
-              pointers[path] || pointers[err.instancePath] || pointers[""];
-
-            const from = pointer?.value?.pos ?? 0;
-            const to = pointer?.valueEnd?.pos ?? text.length;
-
-            return {
-              from,
-              to,
-              severity: "error",
-              message: `${err.instancePath || "/"} ${err.message}`,
-            };
-          });
-
-      return [...schemaDiagnostics, ...duplicateDiagnostics];
-    } catch (e) {
-      return [
-        {
-          from: 0,
-          to: text.length,
-          severity: "error",
-          message: "Invalid JSON",
-        },
-      ];
+      return JSON.parse(jsonText);
+    } catch (error) {
+      const location = error instanceof SyntaxError ? error.message.match(/line (\d+) column (\d+)/) : null;
+      message.error(location
+        ? "Ошибка JSON в строке " + location[1] + ", столбец " + location[2]
+        : "Проверьте синтаксис JSON");
     }
-  });
+  }
 
-  useEffect(() => {
-    if (!containerRef.current) return;
-
-    const state = EditorState.create({
-      doc: JSON.stringify(data ?? {}, null, 2),
-      extensions: [basicSetup, json(), jsonSchemaLinter],
-    });
-
-    if (editorRef.current) {
-      editorRef.current.destroy();
+  function readDraft() {
+    const parsed = jsonMode ? parseJson() : draft;
+    if (parsed === undefined) return;
+    if (!validate(parsed)) {
+      const error = validate.errors?.[0];
+      message.error("Ошибка схемы " + (error?.instancePath || "/") + " " + (error?.message ?? ""));
+      return;
     }
+    const [duplicate] = duplicateKeyPaths(parsed);
+    if (duplicate) {
+      message.error("Повторяющийся ключ " + duplicate);
+      return;
+    }
+    const next = withKeys({ ...parsed, id: initial.id });
+    if (!jsonMode) {
+      next.schema.layout = sectionLayout(next.schema.sections, next.schema.layout);
+    }
+    return next;
+  }
 
-    const view = new EditorView({
-      state,
-      parent: containerRef.current,
-    });
-
-    editorRef.current = view;
-
-    return () => {
-      view.destroy();
-    };
-  }, [data]);
-
-  if (isLoading) return "Загрузка";
-  if (error) return "Ошибка";
-
-  const handleSave = async () => {
-    if (!editorRef.current) return;
-
-    const text = editorRef.current.state.doc.toString();
-
+  async function save() {
+    const next = readDraft();
+    if (!next) return;
+    if (!next.name.trim() || next.schema.sections.some((section) =>
+      !section.title.trim() || section.fields.some((field) =>
+        !field.label.trim() || (field.type === "array" && field.itemSchema.some((item) => !item.label.trim())),
+      ),
+    )) {
+      message.error("Заполните названия схемы, секций и полей");
+      return;
+    }
+    setSaving(true);
     try {
-      const parsed = JSON.parse(text);
-
-      if (!id) {
-        return;
-      }
-      await pb.collection(COLLECTIONS.listSchemas).update(id, parsed);
-
-      mutate();
-      message.info("Сохранено");
-    } catch (err) {
-      console.error("Invalid JSON");
+      await onSave(next);
+      message.success("Сохранено");
+    } catch {
+      message.error("Не удалось сохранить схему");
+    } finally {
+      setSaving(false);
     }
-  };
-
-  const hadleExit = () => {
-    const confirmExit = window.confirm(
-      "Вы уверены, что хотите выйти? Все несохраненные изменения будут потеряны.",
-    );
-    if (confirmExit) {
-      navigate(-1);
-    }
-  };
+  }
 
   return (
-    <div>
-      <div className="h-12 fixed top-0 left-0 right-0 bg-white shadow-md z-10">
-        <div className="text-xl px-4 py-2 flex justify-between">
-          <button onClick={hadleExit} className="px-2 ">
-            Редактор схем
-          </button>
-          <button onClick={() => setModalOpen(true)}>Помощь</button>
-          <button onClick={handleSave}>Сохранить</button>
-          <button onClick={hadleExit} className="px-2 ">
-            Выйти
-          </button>
-        </div>
-      </div>
-
-      <div ref={containerRef} className="pt-12">
-        {" "}
-      </div>
-      <Modal open={modalOpen} onCancel={() => setModalOpen(false)}>
+    <div className="flex h-dvh flex-col" style={{ background: token.colorBgLayout }}>
+      <header className="flex flex-wrap items-center gap-3 border-b p-3"
+        style={{ borderColor: token.colorBorder, background: token.colorBgContainer }}>
+        <Button icon={<ArrowLeftOutlined />} onClick={() => {
+          if (window.confirm("Выйти из редактора? Несохранённые изменения будут потеряны.")) navigate(-1);
+        }}>К схемам</Button>
+        {jsonMode ? <strong className="flex-1">{draft.name}</strong> : (
+          <Input aria-label="Название схемы" placeholder="Название схемы" className="min-w-40 flex-1"
+            value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
+        )}
+        <Segmented<typeof mode>
+          options={["Поля", "Разметка и предпросмотр", "JSON"]}
+          value={mode}
+          onChange={(nextMode) => {
+            if (nextMode === "JSON") {
+              setJsonText(JSON.stringify(draft, null, 2));
+            } else if (jsonMode) {
+              const next = readDraft();
+              if (!next) return;
+              setDraft(next);
+            }
+            setMode(nextMode);
+          }}
+        />
+        {jsonMode && <>
+          <Button onClick={() => {
+            const parsed = parseJson();
+            if (parsed !== undefined) setJsonText(JSON.stringify(parsed, null, 2));
+          }}>Форматировать</Button>
+          <Button onClick={() => setModalOpen(true)}>Помощь</Button>
+        </>}
+        <Button type="primary" icon={<SaveOutlined />} loading={saving} onClick={save}>Сохранить</Button>
+      </header>
+      {jsonMode ? (
+        <Input.TextArea aria-label="JSON схемы" value={jsonText} spellCheck={false} wrap="off"
+          style={{ flex: 1, minHeight: 0, resize: "none", fontFamily: "monospace", tabSize: 2 }}
+          onChange={(event) => setJsonText(event.target.value)} />
+      ) : (
+        <>
+          {!draft.name.trim() && <Alert type="warning" title="Укажите название схемы" />}
+          <VisualEditor draft={draft} onChange={setDraft} preview={mode === "Разметка и предпросмотр"} />
+        </>
+      )}
+      <Modal open={modalOpen} footer={null} onCancel={() => setModalOpen(false)}>
         <Help />
       </Modal>
     </div>
   );
-};
-
-function getErrorPath(err: ErrorObject): string {
-  if (
-    err.keyword === "required" &&
-    typeof err.params === "object" &&
-    "missingProperty" in err.params
-  ) {
-    return `${err.instancePath}/${err.params.missingProperty}`;
-  }
-
-  return err.instancePath || "";
 }
-
-type DuplicateEntry = {
-  key: string;
-  path: string;
-};
-
-const getDublicateKeys = (
-  schemaRead: ListSchema,
-  pointers: Record<string, Pointer>,
-): Diagnostic[] => {
-  if (!schemaRead) return [];
-
-  const schema = schemaRead.schema;
-
-  const diagnostics: Diagnostic[] = [];
-
-  // Глобальные ключи обычных полей
-  const globalFields = new Map<string, DuplicateEntry[]>();
-
-  // Заголовки секций
-  const sectionTitles = new Map<string, DuplicateEntry[]>();
-
-  schema.sections.forEach((section: Section, sectionIndex: number) => {
-    // section titles
-
-    const sectionEntry = {
-      key: section.title,
-      path: `/schema/sections/${sectionIndex}/title`,
-    };
-
-    const existingSection = sectionTitles.get(section.title) || [];
-
-    existingSection.push(sectionEntry);
-
-    sectionTitles.set(section.title, existingSection);
-
-    // global fields
-
-    section.fields.forEach((field: Field, fieldIndex: number) => {
-      const fieldEntry = {
-        key: field.label,
-        path: `/schema/sections/${sectionIndex}/fields/${fieldIndex}/label`,
-      };
-
-      const existing = globalFields.get(field.label) || [];
-
-      existing.push(fieldEntry);
-
-      globalFields.set(field.label, existing);
-
-      // array scoped fields
-
-      if (field.type === "array") {
-        const arrayScoped = new Map<string, DuplicateEntry[]>();
-
-        (field as ArrayField).itemSchema.forEach(
-          (arrField: Field, arrFieldIndex: number) => {
-            const arrEntry = {
-              key: arrField.label,
-              path: `/schema/sections/${sectionIndex}/fields/${fieldIndex}/itemSchema/${arrFieldIndex}/label`,
-            };
-
-            const existingArr = arrayScoped.get(arrField.label) || [];
-
-            existingArr.push(arrEntry);
-
-            arrayScoped.set(arrField.label, existingArr);
-          },
-        );
-
-        for (const [key, entries] of arrayScoped) {
-          if (entries.length > 1) {
-            entries.forEach((entry) => {
-              const pointer = pointers[entry.path];
-
-              diagnostics.push({
-                from: pointer?.value?.pos ?? 0,
-                to: pointer?.valueEnd?.pos ?? 0,
-                severity: "error",
-                message: `Повторяющийся label поля внутри массива: ${key}`,
-              });
-            });
-          }
-        }
-      }
-    });
-  });
-
-  // global duplicates
-
-  for (const [key, entries] of globalFields) {
-    if (entries.length > 1) {
-      entries.forEach((entry) => {
-        const pointer = pointers[entry.path];
-
-        diagnostics.push({
-          from: pointer?.value?.pos ?? 0,
-          to: pointer?.valueEnd?.pos ?? 0,
-          severity: "error",
-          message: `Повторяющийся label поля: ${key}`,
-        });
-      });
-    }
-  }
-
-  // duplicate section titles
-
-  for (const [key, entries] of sectionTitles) {
-    if (entries.length > 1) {
-      entries.forEach((entry) => {
-        const pointer = pointers[entry.path];
-
-        diagnostics.push({
-          from: pointer?.value?.pos ?? 0,
-          to: pointer?.valueEnd?.pos ?? 0,
-          severity: "error",
-          message: `Повторяющийся заголовок секции: ${key}`,
-        });
-      });
-    }
-  }
-
-  return diagnostics;
-};
