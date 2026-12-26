@@ -3,9 +3,11 @@ import {
   Button,
   Card,
   Divider,
+  Drawer,
   Space,
   Spin,
   Tag,
+  Tabs,
   Timeline,
   Typography,
   theme,
@@ -20,6 +22,8 @@ import useSWR from "swr";
 import { pb } from "../../../../API/PocketBase";
 import { COLLECTIONS } from "../../../../API/collections";
 import HistoryMasterPanel from "./HistoryMasterPanel";
+import PartyRanking from "./PartyRanking";
+import { getPartyStats } from "./partyStats";
 
 const { Text, Paragraph, Title } = Typography;
 
@@ -95,6 +99,11 @@ export const QuestChronologyPage: React.FC = () => {
   }, [data]);
 
   const [showStats, setShowStats] = useState(false);
+  const [selectedHero, setSelectedHero] = useState<string | null>(null);
+  const partyStats = useMemo(
+    () => (showStats ? getPartyStats(data ?? []) : null),
+    [data, showStats],
+  );
 
   const stats = useMemo(() => {
     if (!data) {
@@ -102,7 +111,6 @@ export const QuestChronologyPage: React.FC = () => {
         total: 0,
         statusCounts: {} as Record<string, number>,
         locations: [] as [string, number][],
-        participants: [] as [string, number][],
       };
     }
 
@@ -112,7 +120,6 @@ export const QuestChronologyPage: React.FC = () => {
       Провал: 0,
     };
     const locationCounts: Record<string, number> = {};
-    const partyCounts: Record<string, number> = {};
 
     data.forEach((quest) => {
       statusCounts[quest.status] = (statusCounts[quest.status] ?? 0) + 1;
@@ -120,11 +127,6 @@ export const QuestChronologyPage: React.FC = () => {
         locationCounts[quest.location] =
           (locationCounts[quest.location] ?? 0) + 1;
       }
-      (quest.party ?? []).forEach((name) => {
-        if (name) {
-          partyCounts[name] = (partyCounts[name] ?? 0) + 1;
-        }
-      });
     });
 
     const toSorted = (counts: Record<string, number>) =>
@@ -134,7 +136,6 @@ export const QuestChronologyPage: React.FC = () => {
       total: data.length,
       statusCounts,
       locations: toSorted(locationCounts),
-      participants: toSorted(partyCounts),
     };
   }, [data]);
 
@@ -163,6 +164,15 @@ export const QuestChronologyPage: React.FC = () => {
   const latestWeek = Math.max(...data.map((quest) => quest.week), 1);
   const currentLore = getLoreTime(latestWeek);
 
+  const heroQuests = selectedHero
+    ? data
+        .filter(
+          (quest) =>
+            quest.party?.includes(selectedHero) ||
+            quest.casualties?.includes(selectedHero),
+        )
+        .sort((a, b) => b.week - a.week)
+    : [];
   const statusEntries = ["Успех", "Осложнения", "Провал"].map((status) => ({
     status,
     count: stats.statusCounts[status] ?? 0,
@@ -201,7 +211,7 @@ export const QuestChronologyPage: React.FC = () => {
 
         {showStats && (
           <Card size="small" style={{ marginBottom: 16 }}>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div>
                 <Text strong>Статусы заданий</Text>
                 <div style={{ marginTop: 8 }}>
@@ -273,9 +283,13 @@ export const QuestChronologyPage: React.FC = () => {
                             gap: 8,
                           }}
                         >
-                          <Text ellipsis style={{ maxWidth: "75%" }}>
+                          <Button
+                            type="link"
+                            onClick={() => setSelectedHero(name)}
+                            style={{ padding: 0, height: "auto", maxWidth: "75%" }}
+                          >
                             {name}
-                          </Text>
+                          </Button>
                           <Text type="secondary">{count}</Text>
                         </div>
                         <div
@@ -299,56 +313,111 @@ export const QuestChronologyPage: React.FC = () => {
                   )}
                 </div>
               </div>
-
-              <div>
-                <Text strong>Участники</Text>
-                <div style={{ marginTop: 8 }}>
-                  {stats.participants.length === 0 ? (
-                    <Text type="secondary">Нет данных</Text>
-                  ) : (
-                    stats.participants.slice(0, 10).map(([name, count]) => (
-                      <div key={name} style={{ marginBottom: 6 }}>
-                        <div
-                          style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            gap: 8,
-                          }}
-                        >
-                          <Text ellipsis style={{ maxWidth: "75%" }}>
-                            {name}
-                          </Text>
-                          <Text type="secondary">{count}</Text>
-                        </div>
-                        <div
-                          style={{
-                            height: 6,
-                            borderRadius: 4,
-                            background: token.colorFillTertiary,
-                            overflow: "hidden",
-                          }}
-                        >
-                          <div
-                            style={{
-                              height: "100%",
-                              width: `${(count / stats.participants[0][1]) * 100}%`,
-                              background: "#595959",
-                            }}
-                          />
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
             </div>
             <div style={{ marginTop: 8 }}>
               <Text type="secondary">Всего заданий: {stats.total}</Text>
             </div>
+            {partyStats && (
+              <Tabs
+                className="mt-4"
+                items={[
+                  {
+                    key: "participants",
+                    label: "Участники",
+                    children: (
+                      <PartyRanking
+                        groups={partyStats.participants}
+                        emptyText="Пока нет участников."
+                        onSelectHero={setSelectedHero}
+                      />
+                    ),
+                  },
+                  {
+                    key: "pairs",
+                    label: "Пары героев",
+                    children: (
+                      <PartyRanking
+                        groups={partyStats.pairs}
+                        emptyText="Пока нет совместных заданий."
+                        onSelectHero={setSelectedHero}
+                      />
+                    ),
+                  },
+                  {
+                    key: "cores",
+                    label: "Костяк отряда",
+                    children: (
+                      <>
+                        <Text type="secondary">
+                          Группы из 3–4 героев, которые ходили вместе хотя бы дважды.
+                          Другие спутники могут меняться.
+                        </Text>
+                        <PartyRanking
+                          groups={partyStats.cores}
+                          emptyText="Пока нет повторяющихся групп."
+                          onSelectHero={setSelectedHero}
+                        />
+                      </>
+                    ),
+                  },
+                  {
+                    key: "parties",
+                    label: "Повторные составы",
+                    children: (
+                      <PartyRanking
+                        groups={partyStats.parties}
+                        emptyText="Пока ни один отряд не собирался повторно в полном составе."
+                        onSelectHero={setSelectedHero}
+                      />
+                    ),
+                  },
+                ]}
+              />
+            )}
           </Card>
         )}
 
         <HistoryMasterPanel data={data} mutate={mutate} />
+
+        <Drawer
+          title={selectedHero}
+          open={selectedHero !== null}
+          onClose={() => setSelectedHero(null)}
+          size="min(520px, 100vw)"
+          styles={{ section: { background: token.colorBgContainer } }}
+        >
+          <Space orientation="vertical" size="middle" style={{ width: "100%" }}>
+            <Text strong>Всего заданий: {heroQuests.length}</Text>
+            <Space wrap>
+              {statusEntries.map(({ status }) => (
+                <Tag key={status} color={getColorByStatus(status)}>
+                  {status}: {heroQuests.filter((quest) => quest.status === status).length}
+                </Tag>
+              ))}
+            </Space>
+            {heroQuests.map((quest) => {
+              const lore = getLoreTime(quest.week);
+              return (
+                <Card key={quest.id} size="small">
+                  <Space orientation="vertical" style={{ width: "100%" }}>
+                    <Text type="secondary">
+                      {lore.groupKey} · неделя {lore.weekOfSeason}
+                    </Text>
+                    <Text strong>{quest.title}</Text>
+                    <Space wrap>
+                      <Tag color={getColorByStatus(quest.status)}>{quest.status}</Tag>
+                      {quest.location && <Tag>{quest.location}</Tag>}
+                      {selectedHero && quest.casualties?.includes(selectedHero) && (
+                        <Tag color="error">Герой погиб</Tag>
+                      )}
+                    </Space>
+                    <Paragraph style={{ marginBottom: 0 }}>{quest.summary}</Paragraph>
+                  </Space>
+                </Card>
+              );
+            })}
+          </Space>
+        </Drawer>
 
         {Object.entries(groupedChronology).map(([seasonTitle, quests]) => (
           <div key={seasonTitle}>
@@ -425,9 +494,14 @@ export const QuestChronologyPage: React.FC = () => {
                           </Text>
                           <Space wrap>
                             {quest.casualties.map((dead) => (
-                              <Tag key={dead} color="error">
+                              <Button
+                                key={dead}
+                                size="small"
+                                danger
+                                onClick={() => setSelectedHero(dead)}
+                              >
                                 {dead}
-                              </Tag>
+                              </Button>
                             ))}
                           </Space>
                         </div>
@@ -446,7 +520,13 @@ export const QuestChronologyPage: React.FC = () => {
                         </Text>
                         <Space wrap>
                           {quest.party.map((hero) => (
-                            <Tag key={hero}>{hero}</Tag>
+                            <Button
+                              key={hero}
+                              size="small"
+                              onClick={() => setSelectedHero(hero)}
+                            >
+                              {hero}
+                            </Button>
                           ))}
                         </Space>
                       </div>
